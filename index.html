@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard Mutasi Koin - T-REX AGENCY</title>
+  
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #000000;
+      color: #f4f4f5;
+    }
+    
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar {
+      height: 8px;
+      width: 8px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #18181b;
+      border-radius: 4px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #d97706;
+      border-radius: 4px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #fbbf24;
+    }
+
+    .glow-gold {
+      text-shadow: 0 0 12px rgba(251, 191, 36, 0.4);
+    }
+    .box-glow {
+      box-shadow: 0 0 15px rgba(217, 119, 6, 0.15);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col relative overflow-x-hidden selection:bg-amber-500/30 selection:text-amber-100">
+
+  <div class="fixed top-[-10%] left-[-10%] w-96 h-96 bg-amber-600/10 rounded-full blur-[120px] pointer-events-none z-[-1]"></div>
+  <div class="fixed bottom-[-10%] right-[-10%] w-96 h-96 bg-yellow-600/10 rounded-full blur-[120px] pointer-events-none z-[-1]"></div>
+
+  <header class="bg-black/85 backdrop-blur-md border-b border-amber-500/20 sticky top-0 z-40">
+    <div class="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex justify-between h-16 items-center">
+        <div class="flex items-center gap-3">
+          <div class="relative group">
+            <div class="absolute -inset-1 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-600 opacity-60 blur-md group-hover:opacity-100 transition duration-300"></div>
+            <div class="relative h-10 w-12 bg-zinc-950 border border-amber-500/40 rounded-xl flex items-center justify-center">
+              <span class="text-amber-400 font-extrabold text-xs tracking-wider glow-gold">TRX</span>
+            </div>
+          </div>
+          <div>
+            <h1 class="text-lg font-bold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-amber-200 to-yellow-500">T-REX AGENCY</h1>
+            <p class="text-[11px] font-medium text-amber-500/70 uppercase tracking-widest">Dashboard Mutasi Koin</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-3">
+          <div id="syncStatusBadge" class="flex items-center gap-2 px-3 py-1 bg-zinc-900 border border-zinc-800 rounded-full transition-all duration-300">
+            <span id="syncDot" class="h-2 w-2 rounded-full bg-zinc-600"></span>
+            <span id="syncStatusText" class="text-xs font-semibold text-zinc-400">Offline (Data Lokal)</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow max-w-[1400px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    
+    <div class="bg-zinc-900/80 border border-amber-500/20 rounded-2xl p-5 mb-8 backdrop-blur-md box-glow">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-sm font-bold text-amber-400 uppercase tracking-widest mb-1">🔗 Sinkronisasi Real-Time Google Sheets</h2>
+          <p class="text-xs text-zinc-400">Hubungkan dasbor langsung dengan Google Spreadsheet Anda. Data akan terbarui otomatis tanpa reload!</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btnToggleInstructions" class="px-3 py-1.5 bg-zinc-950 hover:bg-zinc-900 text-xs text-zinc-300 font-bold rounded-xl border border-zinc-800 transition-all">
+            Cara Setup Koneksi
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-4 mt-4 items-end">
+        <div class="md:col-span-8 lg:col-span-9">
+          <label class="block text-[10px] font-extrabold text-amber-500/80 uppercase tracking-widest mb-1.5">Google Apps Script Web App URL</label>
+          <input type="text" id="sheetsAppUrl" placeholder="https://script.google.com/macros/s/XXXXXX/exec" 
+            class="w-full bg-black border border-amber-500/30 text-amber-100 text-sm rounded-xl px-4 py-2.5 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-all placeholder:text-zinc-700 font-mono text-xs">
+        </div>
+        <div class="md:col-span-4 lg:col-span-3 flex gap-2">
+          <button id="btnConnect" class="flex-1 px-4 py-2.5 bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-600 hover:to-yellow-700 text-black text-sm font-extrabold rounded-xl transition-all shadow-md">
+            Hubungkan
+          </button>
+          <button id="btnSyncNow" disabled class="px-4 py-2.5 bg-zinc-950 hover:bg-zinc-900 text-zinc-500 disabled:opacity-40 disabled:cursor-not-allowed text-sm font-bold rounded-xl border border-zinc-800 transition-all flex items-center justify-center" title="Sinkronisasi Sekarang">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.21 3v5h-5" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div id="syncOptions" class="hidden border-t border-zinc-800 pt-4 mt-4 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <label class="inline-flex items-center cursor-pointer">
+            <input type="checkbox" id="autoSyncCheckbox" class="sr-only peer" checked>
+            <div class="relative w-11 h-6 bg-zinc-950 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-zinc-600 after:border-zinc-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-600 peer-checked:after:bg-black"></div>
+            <span class="ms-3 text-xs font-semibold text-zinc-300 select-none">Auto Sync (Interval berkala)</span>
+          </label>
+          <div class="flex items-center gap-2 ml-4">
+            <span class="text-xs text-zinc-500">Refresh setiap:</span>
+            <select id="syncIntervalSelect" class="bg-black border border-zinc-800 rounded-lg text-xs font-bold text-amber-500 px-2 py-1 focus:outline-none">
+              <option value="10000">10 Detik</option>
+              <option value="30000" selected>30 Detik</option>
+              <option value="60000">1 Menit</option>
+              <option value="300000">5 Menit</option>
+            </select>
+          </div>
+        </div>
+        <span id="lastSyncedText" class="text-xs text-zinc-500 font-medium">Terakhir disinkronkan: -</span>
+      </div>
+
+      <div id="instructionsPanel" class="hidden border-t border-zinc-800 pt-5 mt-5">
+        <h3 class="text-xs font-bold text-amber-400 uppercase tracking-wider mb-2">Panduan Deployment Google Apps Script:</h3>
+        <ol class="list-decimal list-inside text-xs text-zinc-300 space-y-2 mb-4 leading-relaxed">
+          <li>Buka file Google Spreadsheet Anda.</li>
+          <li>Klik menu <strong class="text-amber-500">Extensions / Ekstensi</strong> &gt; <strong class="text-amber-500">Apps Script</strong>.</li>
+          <li>Hapus seluruh kode bawaan, lalu tempel kode script berikut ke dalam editor:</li>
+        </ol>
+        
+        <div class="relative bg-zinc-950 p-3 rounded-xl border border-zinc-800 font-mono text-[11px] text-zinc-400 mb-4 overflow-x-auto max-h-48">
+          <button id="btnCopyScript" class="absolute top-2 right-2 px-2 py-1 bg-zinc-900 hover:bg-zinc-800 text-[10px] text-amber-400 font-bold border border-amber-500/20 rounded transition-all">Salin Kode</button>
+          <pre id="scriptCode">
+function doGet() {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
+  var dataRange = sheet.getDataRange();
+  var values = dataRange.getValues();
+  var data = [];
+  
+  for (var i = 1; i < values.length; i++) {
+    var row = values[i];
+    
+    if (!row[0] && !row[1] && !row[2]) continue;
+    
+    data.push({
+      tanggal: row[0] instanceof Date ? Utilities.formatDate(row[0], Session.getScriptTimeZone(), "yyyy-MM-dd HH:mm:ss") : String(row[0] || ""),
+      akun: String(row[1] || ""),
+      id: String(row[2] || ""),
+      note1: String(row[3] || ""),
+      note2: String(row[4] || ""),
+      reseller: String(row[5] || ""),
+      referal: String(row[6] || ""),
+      keluar: Number(row[7]) || 0,
+      masuk: Number(row[8]) || 0,
+      saldo: Number(row[9]) || 0
+    });
+  }
+  
+  var response = {
+    success: true,
+    data: data
+  };
+  
+  return ContentService.createTextOutput(JSON.stringify(response))
+    .setMimeType(ContentService.MimeType.JSON);
+}</pre>
+        </div>
+
+        <ol start="4" class="list-decimal list-inside text-xs text-zinc-300 space-y-2 leading-relaxed">
+          <li>Klik ikon <strong class="text-amber-500">Save (Simpan)</strong>.</li>
+          <li>Klik tombol <strong class="text-amber-500">Deploy</strong> &gt; <strong class="text-amber-500">New deployment</strong>.</li>
+          <li>Pilih jenis deployment <strong class="text-amber-500">Web app</strong> (klik ikon gerigi jika belum ada).</li>
+          <li>Setel opsi <strong class="text-amber-500">Execute as:</strong> "Me" (Email Anda), dan <strong class="text-amber-500">Who has access:</strong> "Anyone".</li>
+          <li>Klik <strong class="text-amber-500">Deploy</strong>, selesaikan otorisasi izin akses akun Google Anda.</li>
+          <li>Salin <strong class="text-amber-500">Web App URL</strong> yang dihasilkan, lalu tempel pada input URL di atas dan klik <strong class="text-amber-500">Hubungkan</strong>!</li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-4 mb-8">
+      
+      <div class="bg-zinc-900/80 border border-amber-500/20 rounded-2xl p-5 shadow-sm relative overflow-hidden group">
+        <div class="absolute inset-0 bg-gradient-to-br from-amber-500/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
+        <h3 class="text-xs font-bold text-amber-500/80 uppercase tracking-wider mb-2">Saldo Terakhir</h3>
+        <div class="flex items-end gap-2">
+          <span id="statSaldo" class="text-3xl font-extrabold text-amber-400 glow-gold font-mono-num">0</span>
+          <span class="text-sm font-semibold text-zinc-500 mb-1">Koin</span>
+        </div>
+      </div>
+
+      <div class="bg-zinc-900/80 border border-amber-500/20 rounded-2xl p-5 shadow-sm relative overflow-hidden group">
+        <div class="absolute inset-0 bg-gradient-to-br from-amber-500/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
+        <h3 class="text-xs font-bold text-amber-500/80 uppercase tracking-wider mb-2">Total Masuk</h3>
+        <div class="flex items-end gap-2">
+          <span id="statMasuk" class="text-3xl font-extrabold text-yellow-500 font-mono-num">0</span>
+          <span class="text-sm font-semibold text-zinc-500 mb-1">Koin</span>
+        </div>
+      </div>
+
+      <div class="bg-zinc-900/80 border border-amber-500/20 rounded-2xl p-5 shadow-sm relative overflow-hidden group">
+        <div class="absolute inset-0 bg-gradient-to-br from-amber-500/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
+        <h3 class="text-xs font-bold text-amber-500/80 uppercase tracking-wider mb-2">Total Keluar</h3>
+        <div class="flex items-end gap-2">
+          <span id="statKeluar" class="text-3xl font-extrabold text-amber-600 font-mono-num">0</span>
+          <span class="text-sm font-semibold text-zinc-500 mb-1">Koin</span>
+        </div>
+      </div>
+
+      <div class="bg-zinc-900/80 border border-amber-500/20 rounded-2xl p-5 shadow-sm relative overflow-hidden group">
+        <div class="absolute inset-0 bg-gradient-to-br from-amber-500/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
+        <h3 class="text-xs font-bold text-amber-500/80 uppercase tracking-wider mb-2">Keluar (Reseller)</h3>
+        <div class="flex items-end gap-2">
+          <span id="statKeluarReseller" class="text-3xl font-extrabold text-orange-500 font-mono-num">0</span>
+          <span class="text-sm font-semibold text-zinc-500 mb-1">Koin</span>
+        </div>
+      </div>
+
+      <div class="bg-zinc-900/80 border border-amber-500/20 rounded-2xl p-5 shadow-sm relative overflow-hidden group">
+        <div class="absolute inset-0 bg-gradient-to-br from-amber-500/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
+        <h3 class="text-xs font-bold text-amber-500/80 uppercase tracking-wider mb-2">Keluar (Referal)</h3>
+        <div class="flex items-end gap-2">
+          <span id="statKeluarReferal" class="text-3xl font-extrabold text-orange-400 font-mono-num">0</span>
+          <span class="text-sm font-semibold text-zinc-500 mb-1">Koin</span>
+        </div>
+      </div>
+
+      <div class="bg-zinc-900/80 border border-amber-500/20 rounded-2xl p-5 shadow-sm relative overflow-hidden group">
+        <div class="absolute inset-0 bg-gradient-to-br from-amber-500/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
+        <h3 class="text-xs font-bold text-amber-500/80 uppercase tracking-wider mb-2">Total Riwayat</h3>
+        <div class="flex items-end gap-2">
+          <span id="statTransaksi" class="text-3xl font-extrabold text-zinc-200 font-mono-num">0</span>
+          <span class="text-sm font-semibold text-zinc-500 mb-1">Baris</span>
+        </div>
+      </div>
+      
+      <div class="bg-zinc-900/80 border border-amber-500/20 rounded-2xl p-5 shadow-sm relative overflow-hidden group">
+        <div class="absolute inset-0 bg-gradient-to-br from-amber-500/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
+        <h3 class="text-xs font-bold text-amber-500/80 uppercase tracking-wider mb-2">Total User (ID)</h3>
+        <div class="flex items-end gap-2">
+          <span id="statUser" class="text-3xl font-extrabold text-white font-mono-num font-glow">0</span>
+          <span class="text-sm font-semibold text-zinc-500 mb-1">User</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-zinc-900/80 border border-amber-500/20 rounded-2xl p-5 mb-6 flex flex-col xl:flex-row gap-4 items-center justify-between backdrop-blur-md">
+      
+      <div class="relative w-full xl:w-80">
+        <span class="absolute inset-y-0 left-0 flex items-center pl-3">
+          <svg class="w-5 h-5 text-amber-500/50" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </span>
+        <input type="text" id="searchInput" placeholder="Cari ID, Nama, Reseller..." 
+          class="w-full bg-black border border-amber-500/30 text-amber-100 text-sm rounded-xl pl-10 pr-4 py-2.5 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-all placeholder:text-zinc-600">
+      </div>
+
+      <div class="flex flex-col sm:flex-row items-center gap-3 w-full xl:w-auto">
+        <div class="flex items-center gap-2 w-full sm:w-auto">
+          <span class="text-[11px] font-extrabold text-amber-500/80 uppercase tracking-widest whitespace-nowrap">Mulai:</span>
+          <input type="date" id="startDateInput" 
+            class="w-full sm:w-auto bg-black border border-amber-500/30 text-amber-200 text-xs rounded-xl px-3 py-2 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 font-semibold cursor-pointer [color-scheme:dark]">
+        </div>
+        <div class="flex items-center gap-2 w-full sm:w-auto">
+          <span class="text-[11px] font-extrabold text-amber-500/80 uppercase tracking-widest whitespace-nowrap">Sampai:</span>
+          <input type="date" id="endDateInput" 
+            class="w-full sm:w-auto bg-black border border-amber-500/30 text-amber-200 text-xs rounded-xl px-3 py-2 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 font-semibold cursor-pointer [color-scheme:dark]">
+        </div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-3 w-full xl:w-auto items-stretch sm:items-center">
+        <select id="filterAkun" class="bg-black border border-amber-500/30 text-amber-200 text-sm rounded-xl px-4 py-2.5 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-all appearance-none font-semibold cursor-pointer">
+          <option value="ALL">Semua Akun</option>
+          <option value="QRIS">Hanya QRIS</option>
+          <option value="Penjualan">Hanya Penjualan</option>
+          <option value="SALDO AWAL">Saldo Awal</option>
+        </select>
+
+        <select id="filterKategori" class="bg-black border border-amber-500/30 text-amber-200 text-sm rounded-xl px-4 py-2.5 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-all appearance-none font-semibold cursor-pointer">
+          <option value="ALL">Semua Tipe Partner</option>
+          <option value="RESELLER">Hanya Reseller</option>
+          <option value="REFERAL">Hanya Referal</option>
+        </select>
+        
+        <button id="btnReset" class="px-4 py-2.5 bg-zinc-950 hover:bg-zinc-900 border border-amber-500/30 text-amber-400 rounded-xl text-sm font-semibold transition-all">
+          Reset
+        </button>
+
+        <div class="flex items-center justify-center gap-1.5 bg-black p-1 rounded-xl border border-amber-500/20">
+          <button id="btnExportCSV" class="px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-amber-500 text-xs font-extrabold transition-all active:scale-95" title="Ekspor ke CSV">
+            CSV
+          </button>
+          <button id="btnExportExcel" class="px-3 py-1.5 rounded-lg bg-emerald-950/40 hover:bg-emerald-900/60 text-emerald-500 text-xs font-extrabold transition-all active:scale-95" title="Ekspor ke Excel">
+            Excel
+          </button>
+          <button id="btnExportPDF" class="px-3 py-1.5 rounded-lg bg-red-950/40 hover:bg-red-900/60 text-red-500 text-xs font-extrabold transition-all active:scale-95" title="Ekspor ke PDF">
+            PDF
+          </button>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="bg-zinc-900/90 border border-amber-500/20 rounded-2xl shadow-xl overflow-hidden shadow-amber-950/10">
+      <div class="overflow-x-auto custom-scrollbar">
+        <table class="w-full text-left border-collapse whitespace-nowrap">
+          <thead>
+            <tr class="bg-black border-b border-amber-500/20 text-xs font-bold text-amber-500/70 uppercase tracking-wider">
+              <th class="py-4 px-5">Tanggal & Waktu</th>
+              <th class="py-4 px-5">Akun</th>
+              <th class="py-4 px-5">ID</th>
+              <th class="py-4 px-5">Note 1 (Nama Pengirim)</th>
+              <th class="py-4 px-5">Note 2</th>
+              <th class="py-4 px-5">Reseller</th>
+              <th class="py-4 px-5">Referal</th>
+              <th class="py-4 px-5 text-right text-amber-600">Coin Keluar</th>
+              <th class="py-4 px-5 text-right text-yellow-500">Masuk</th>
+              <th class="py-4 px-5 text-right text-amber-400 bg-amber-500/5">Saldo</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody" class="divide-y divide-zinc-800 text-sm">
+            <tr>
+              <td colspan="10" class="py-8 text-center text-zinc-500 font-medium">Memuat data mutasi...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      
+      <div class="bg-black p-4 border-t border-amber-500/20 text-xs text-zinc-500 flex flex-col sm:flex-row justify-between items-center font-medium gap-4">
+        <span id="tableInfo">Menampilkan 0 data</span>
+        
+        <div class="flex items-center gap-2">
+          <button id="btnPrevPage" class="px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 text-amber-500 rounded-lg border border-amber-500/20 disabled:opacity-30 disabled:cursor-not-allowed transition-all">
+            &laquo; Sebelumnya
+          </button>
+          <span id="pageInfo" class="text-zinc-400 font-bold px-2">Hal 1 / 1</span>
+          <button id="btnNextPage" class="px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 text-amber-500 rounded-lg border border-amber-500/20 disabled:opacity-30 disabled:cursor-not-allowed transition-all">
+            Selanjutnya &raquo;
+          </button>
+        </div>
+      </div>
+      
+    </div>
+
+  </main>
+
+  <div id="toastContainer" class="fixed bottom-6 right-6 z-50 flex flex-col gap-2"></div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      
+      // Default Mock Data
+      const mockData = [
+        { tanggal: "SALDO AWAL", akun: "SALDO AWAL", id: "", note1: "", note2: "", reseller: "-", referal: "-", keluar: 0, masuk: 2731311, saldo: 2731311 },
+        { tanggal: "2026-07-01 0:01:39", akun: "QRIS", id: "1130884826", note1: "BANK SYARIAH INDONESIA a.n. MARK****", note2: "", reseller: "Asep Cell", referal: "Joko", keluar: 400, masuk: 0, saldo: 2730911 },
+        { tanggal: "2026-07-01 0:08:57", akun: "QRIS", id: "1135470026", note1: "BCA a.n. SALS****", note2: "", reseller: "Budi Kuota", referal: "-", keluar: 5000, masuk: 0, saldo: 2725911 },
+        { tanggal: "2026-07-01 0:11:19", akun: "Penjualan", id: "66246745", note1: "ALFI SAFRIAN", note2: "", reseller: "Asep Cell", referal: "Joko", keluar: 1300, masuk: 0, saldo: 2724611 },
+        { tanggal: "2026-07-01 0:12:33", akun: "Penjualan", id: "94819833", note1: "ALFI SAFRIAN", note2: "", reseller: "Cika Pay", referal: "-", keluar: 1300, masuk: 0, saldo: 2723311 },
+        { tanggal: "2026-07-01 0:23:15", akun: "QRIS", id: "1130884826", note1: "BANK SYARIAH INDONESIA a.n. MARK****", note2: "", reseller: "Asep Cell", referal: "Joko", keluar: 500, masuk: 0, saldo: 2722811 },
+        { tanggal: "2026-07-01 0:23:34", akun: "Penjualan", id: "66246745", note1: "ALFI SAFRIAN", note2: "", reseller: "Asep Cell", referal: "Joko", keluar: 200, masuk: 0, saldo: 2722611 },
+        { tanggal: "2026-07-01 0:24:17", akun: "Penjualan", id: "94819833", note1: "ALFI SAFRIAN", note2: "", reseller: "Cika Pay", referal: "-", keluar: 200, masuk: 0, saldo: 2722411 },
+        { tanggal: "2026-07-01 0:27:08", akun: "Penjualan", id: "94819833", note1: "ALFI SAFRIAN", note2: "", reseller: "Cika Pay", referal: "-", keluar: 1200, masuk: 0, saldo: 2721211 },
+        { tanggal: "2026-07-01 0:28:19", akun: "Penjualan", id: "96193638", note1: "SURYA KENCANA ANG", note2: "", reseller: "-", referal: "Dimas", keluar: 500, masuk: 0, saldo: 2720711 }
+      ];
+
+      let mutasiData = [...mockData];
+      let currentFilteredData = [...mockData];
+      let autoSyncTimer = null;
+      
+      // STATE PAGINATION
+      let currentPage = 1;
+      const rowsPerPage = 200;
+
+      // DOM Elements
+      const tableBody = document.getElementById('tableBody');
+      const searchInput = document.getElementById('searchInput');
+      const filterAkun = document.getElementById('filterAkun');
+      const filterKategori = document.getElementById('filterKategori'); // Added DOM element
+      const startDateInput = document.getElementById('startDateInput');
+      const endDateInput = document.getElementById('endDateInput');
+      const btnReset = document.getElementById('btnReset');
+      const tableInfo = document.getElementById('tableInfo');
+
+      // Stat Elements
+      const statSaldo = document.getElementById('statSaldo');
+      const statMasuk = document.getElementById('statMasuk');
+      const statKeluar = document.getElementById('statKeluar');
+      const statKeluarReseller = document.getElementById('statKeluarReseller');
+      const statKeluarReferal = document.getElementById('statKeluarReferal');
+      const statTransaksi = document.getElementById('statTransaksi');
+      const statUser = document.getElementById('statUser');
+
+      // Export Buttons
+      const btnExportCSV = document.getElementById('btnExportCSV');
+      const btnExportExcel = document.getElementById('btnExportExcel');
+      const btnExportPDF = document.getElementById('btnExportPDF');
+
+      // Sync Elements
+      const sheetsAppUrlInput = document.getElementById('sheetsAppUrl');
+      const btnConnect = document.getElementById('btnConnect');
+      const btnSyncNow = document.getElementById('btnSyncNow');
+      const syncStatusBadge = document.getElementById('syncStatusBadge');
+      const syncDot = document.getElementById('syncDot');
+      const syncStatusText = document.getElementById('syncStatusText');
+      const syncOptions = document.getElementById('syncOptions');
+      const autoSyncCheckbox = document.getElementById('autoSyncCheckbox');
+      const syncIntervalSelect = document.getElementById('syncIntervalSelect');
+      const lastSyncedText = document.getElementById('lastSyncedText');
+      const btnToggleInstructions = document.getElementById('btnToggleInstructions');
+      const instructionsPanel = document.getElementById('instructionsPanel');
+      const btnCopyScript = document.getElementById('btnCopyScript');
+      
+      // Pagination Elements
+      const btnPrevPage = document.getElementById('btnPrevPage');
+      const btnNextPage = document.getElementById('btnNextPage');
+      const pageInfo = document.getElementById('pageInfo');
+
+      // Format Numbers
+      const formatNum = (num) => {
+        if (num === 0 || num === null || num === undefined) return '';
+        return num.toLocaleString('id-ID').replace(/,/g, '.');
+      };
+      
+      const formatNumForceZero = (num) => {
+        return num.toLocaleString('id-ID').replace(/,/g, '.');
+      };
+
+      // Toast Notification
+      function showToast(message, type = 'info') {
+        const container = document.getElementById('toastContainer');
+        const toast = document.createElement('div');
+        toast.className = `px-5 py-3 rounded-xl shadow-2xl border text-sm font-bold transform transition-all duration-300 translate-y-10 opacity-0 flex items-center gap-2 backdrop-blur-md`;
+        
+        if (type === 'success') {
+          toast.classList.add('bg-emerald-500/10', 'text-emerald-400', 'border-emerald-500/20');
+          toast.innerHTML = `<svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg> ${message}`;
+        } else if (type === 'error') {
+          toast.classList.add('bg-red-500/10', 'text-red-400', 'border-red-500/20');
+          toast.innerHTML = `<svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg> ${message}`;
+        } else {
+          toast.classList.add('bg-amber-500/10', 'text-amber-400', 'border-amber-500/20');
+          toast.innerHTML = `<svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg> ${message}`;
+        }
+
+        container.appendChild(toast);
+        setTimeout(() => toast.classList.remove('translate-y-10', 'opacity-0'), 10);
+        setTimeout(() => {
+          toast.classList.add('translate-y-10', 'opacity-0');
+          setTimeout(() => toast.remove(), 300);
+        }, 3000);
+      }
+
+      // Fetch data from Web App URL
+      async function fetchSheetsData(url) {
+        try {
+          syncDot.className = "h-2 w-2 rounded-full bg-amber-500 animate-ping";
+          syncStatusText.textContent = "Sinkronisasi...";
+          
+          const response = await fetch(url);
+          if (!response.ok) {
+            throw new Error(`HTTP Error Status: ${response.status}`);
+          }
+          
+          const result = await response.json();
+          if (result.success && Array.isArray(result.data)) {
+            mutasiData = result.data;
+            applyFilters();
+            
+            syncDot.className = "h-2 w-2 rounded-full bg-emerald-500 animate-pulse";
+            syncStatusText.textContent = "Terkoneksi (Live)";
+            syncStatusBadge.className = "flex items-center gap-2 px-3 py-1 bg-emerald-950/40 border border-emerald-500/20 rounded-full transition-all duration-300";
+            
+            const now = new Date();
+            const timeString = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            lastSyncedText.textContent = `Terakhir disinkronkan: Hari ini pukul ${timeString}`;
+            
+            return true;
+          } else {
+            throw new Error("Format respons tidak valid atau success: false");
+          }
+        } catch (error) {
+          console.error("Gagal sinkronisasi:", error);
+          syncDot.className = "h-2 w-2 rounded-full bg-red-500";
+          syncStatusText.textContent = "Koneksi Gagal";
+          syncStatusBadge.className = "flex items-center gap-2 px-3 py-1 bg-red-950/40 border border-red-500/20 rounded-full transition-all duration-300";
+          showToast("Koneksi gagal! Silakan periksa kembali URL Web App Apps Script Anda.", "error");
+          return false;
+        }
+      }
+
+      function startAutoSync() {
+        stopAutoSync();
+        if (!autoSyncCheckbox.checked) return;
+        
+        const interval = parseInt(syncIntervalSelect.value);
+        autoSyncTimer = setInterval(async () => {
+          const url = sheetsAppUrlInput.value.trim();
+          if (url) {
+            await fetchSheetsData(url);
+          }
+        }, interval);
+      }
+
+      function stopAutoSync() {
+        if (autoSyncTimer) {
+          clearInterval(autoSyncTimer);
+          autoSyncTimer = null;
+        }
+      }
+
+      // Apply Filter & Search query
+      function applyFilters() {
+        const query = searchInput.value.toLowerCase().trim();
+        const akunVal = filterAkun.value;
+        const kategoriVal = filterKategori.value; // Get target filter value
+        const startDateVal = startDateInput.value; 
+        const endDateVal = endDateInput.value;     
+
+        currentFilteredData = mutasiData.filter(row => {
+          const matchAkun = akunVal === 'ALL' || row.akun === akunVal;
+
+          const matchSearch = 
+            (row.id && row.id.toLowerCase().includes(query)) || 
+            (row.note1 && row.note1.toLowerCase().includes(query)) ||
+            (row.reseller && row.reseller.toLowerCase().includes(query)) ||
+            (row.referal && row.referal.toLowerCase().includes(query));
+
+          let matchDate = true;
+          if (row.tanggal === "SALDO AWAL") {
+            matchDate = !startDateVal && !endDateVal;
+          } else {
+            const rowDateOnly = row.tanggal.split(' ')[0];
+            if (startDateVal && rowDateOnly < startDateVal) {
+              matchDate = false;
+            }
+            if (endDateVal && rowDateOnly > endDateVal) {
+              matchDate = false;
+            }
+          }
+
+          // LOGIKA SINKRONISASI FILTER BARU (Reseller / Referal)
+          let matchKategori = true;
+          if (kategoriVal === 'RESELLER') {
+            // Saring jika kolom reseller terisi dan bukan tanda "-" atau kosong
+            matchKategori = row.reseller && row.reseller.trim() !== "-" && row.reseller.trim() !== "";
+          } else if (kategoriVal === 'REFERAL') {
+            // Saring jika kolom referal terisi dan bukan tanda "-" atau kosong
+            matchKategori = row.referal && row.referal.trim() !== "-" && row.referal.trim() !== "";
+          }
+
+          return matchAkun && matchSearch && matchDate && matchKategori;
+        });
+
+        // Reset kembali ke halaman 1 setiap kali filter dilakukan
+        currentPage = 1; 
+        renderTable(currentFilteredData);
+      }
+
+      // Render Table Data (Dengan Pagination)
+      function renderTable(data) {
+        tableBody.innerHTML = '';
+        
+        // PENTING: Update statistik BACA SELURUH data filter, BUKAN data terpotong (paginate)
+        updateStats(data);
+
+        if (data.length === 0) {
+          tableBody.innerHTML = `
+            <tr>
+              <td colspan="10" class="py-8 text-center text-zinc-500 font-medium">Tidak ada data yang cocok dengan kriteria filter.</td>
+            </tr>
+          `;
+          tableInfo.textContent = `Menampilkan 0 data`;
+          pageInfo.textContent = `Hal 1 / 1`;
+          btnPrevPage.disabled = true;
+          btnNextPage.disabled = true;
+          return;
+        }
+
+        // Kalkulasi Pagination
+        const totalPages = Math.ceil(data.length / rowsPerPage);
+        if (currentPage > totalPages) currentPage = totalPages;
+        
+        const startIndex = (currentPage - 1) * rowsPerPage;
+        const endIndex = startIndex + rowsPerPage;
+        
+        // Potong data (Slice) sesuai halaman
+        const paginatedData = data.slice(startIndex, endIndex);
+
+        paginatedData.forEach((row) => {
+          const tr = document.createElement('tr');
+          tr.className = "hover:bg-zinc-800/40 transition-colors group";
+
+          let akunHTML = '';
+          if (row.akun === 'Penjualan') {
+            akunHTML = `<span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 shadow-sm shadow-cyan-500/10">${row.akun}</span>`;
+          } else if (row.akun === 'QRIS') {
+            akunHTML = `<span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold bg-zinc-600/20 text-zinc-300 border border-zinc-500/30">${row.akun}</span>`;
+          } else if (row.akun === 'SALDO AWAL') {
+            akunHTML = `<span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold bg-white/10 text-white border border-white/20">${row.akun}</span>`;
+          } else {
+            akunHTML = `<span class="text-zinc-400">${row.akun}</span>`;
+          }
+
+          tr.innerHTML = `
+            <td class="py-3 px-5 text-zinc-300 font-mono-num text-xs">${row.tanggal}</td>
+            <td class="py-3 px-5">${akunHTML}</td>
+            <td class="py-3 px-5 text-amber-100 font-mono-num font-medium">${row.id || '-'}</td>
+            <td class="py-3 px-5 text-amber-50 font-medium truncate max-w-[250px]" title="${row.note1}">${row.note1 || '-'}</td>
+            <td class="py-3 px-5 text-zinc-500">${row.note2 || '-'}</td>
+            <td class="py-3 px-5 text-yellow-200/90 font-semibold">${row.reseller || '-'}</td>
+            <td class="py-3 px-5 text-yellow-400/85 font-semibold">${row.referal || '-'}</td>
+            <td class="py-3 px-5 text-right font-mono-num text-amber-600 font-semibold">${formatNum(row.keluar)}</td>
+            <td class="py-3 px-5 text-right font-mono-num text-yellow-500 font-semibold">${formatNum(row.masuk)}</td>
+            <td class="py-3 px-5 text-right font-mono-num text-amber-400 font-bold bg-amber-500/5 border-l border-amber-500/10 group-hover:bg-amber-500/10 transition-colors">${formatNumForceZero(row.saldo)}</td>
+          `;
+          tableBody.appendChild(tr);
+        });
+
+        // Update Navigasi Pagination
+        const displayedEnd = Math.min(endIndex, data.length);
+        tableInfo.textContent = `Menampilkan ${startIndex + 1}-${displayedEnd} dari ${data.length} baris mutasi`;
+        pageInfo.textContent = `Hal ${currentPage} / ${totalPages}`;
+        
+        btnPrevPage.disabled = currentPage === 1;
+        btnNextPage.disabled = currentPage === totalPages;
+      }
+
+      // Tombol Navigasi
+      btnPrevPage.addEventListener('click', () => {
+        if (currentPage > 1) {
+          currentPage--;
+          renderTable(currentFilteredData);
+        }
+      });
+
+      btnNextPage.addEventListener('click', () => {
+        const totalPages = Math.ceil(currentFilteredData.length / rowsPerPage);
+        if (currentPage < totalPages) {
+          currentPage++;
+          renderTable(currentFilteredData);
+        }
+      });
+
+      // Update Statistic Cards
+      function updateStats(data) {
+        let totalKeluar = 0;
+        let totalMasuk = 0;
+        let saldoTerakhir = 0;
+        let totalKeluarReseller = 0;
+        let totalKeluarReferal = 0;
+        let uniqueUsers = new Set(); 
+
+        data.forEach(row => {
+          totalKeluar += (row.keluar || 0);
+          totalMasuk += (row.masuk || 0);
+          
+          if (row.reseller && row.reseller.trim() !== "-" && row.reseller.trim() !== "") {
+            totalKeluarReseller += (row.keluar || 0);
+          }
+          if (row.referal && row.referal.trim() !== "-" && row.referal.trim() !== "") {
+            totalKeluarReferal += (row.keluar || 0);
+          }
+          
+          if (row.id && row.id.trim() !== "") {
+            uniqueUsers.add(row.id);
+          }
+        });
+
+        if (data.length > 0) {
+          const validRows = data.filter(r => r.saldo > 0);
+          if (validRows.length > 0) {
+            saldoTerakhir = validRows[validRows.length - 1].saldo;
+          } else {
+            saldoTerakhir = data[data.length - 1].saldo;
+          }
+        }
+
+        statKeluar.textContent = formatNumForceZero(totalKeluar);
+        statMasuk.textContent = formatNumForceZero(totalMasuk);
+        statKeluarReseller.textContent = formatNumForceZero(totalKeluarReseller);
+        statKeluarReferal.textContent = formatNumForceZero(totalKeluarReferal);
+        statSaldo.textContent = formatNumForceZero(saldoTerakhir);
+        statTransaksi.textContent = data.length;
+        statUser.textContent = uniqueUsers.size; 
+      }
+
+      // Export functions
+      function exportToCSV() {
+        if (currentFilteredData.length === 0) {
+          showToast('Tidak ada data mutasi yang cocok untuk diekspor', 'error');
+          return;
+        }
+
+        const headers = ["Tanggal & Waktu", "Akun", "ID", "Note 1 (Nama Pengirim)", "Note 2", "Reseller", "Referal", "Coin Keluar", "Masuk", "Saldo"];
+        const rows = currentFilteredData.map(item => [
+          item.tanggal, item.akun, item.id || '-', item.note1 || '-', item.note2 || '-', item.reseller || '-', item.referal || '-', item.keluar, item.masuk, item.saldo
+        ]);
+
+        let csvContent = "data:text/csv;charset=utf-8,\uFEFF";
+        csvContent += headers.map(h => `"${h.replace(/"/g, '""')}"`).join(",") + "\r\n";
+        rows.forEach(row => {
+          csvContent += row.map(val => `"${String(val).replace(/"/g, '""')}"`).join(",") + "\r\n";
+        });
+
+        const encodedUri = encodeURI(csvContent);
+        const link = document.createElement("a");
+        link.setAttribute("href", encodedUri);
+        const timestamp = new Date().toISOString().slice(0, 10);
+        link.setAttribute("download", `T-REX_Mutasi_${timestamp}.csv`);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        showToast('Berhasil mengekspor CSV!', 'success');
+      }
+
+      // Excel Export
+      function exportToExcel() {
+        if (currentFilteredData.length === 0) {
+          showToast('Tidak ada data mutasi yang cocok untuk diekspor', 'error');
+          return;
+        }
+
+        const data = currentFilteredData.map(item => ({
+          "Tanggal & Waktu": item.tanggal,
+          "Akun": item.akun,
+          "ID": item.id || '-',
+          "Note 1 (Nama Pengirim)": item.note1 || '-',
+          "Note 2": item.note2 || '-',
+          "Reseller": item.reseller || '-',
+          "Referal": item.referal || '-',
+          "Coin Keluar": item.keluar,
+          "Masuk": item.masuk,
+          "Saldo": item.saldo
+        }));
+
+        const worksheet = XLSX.utils.json_to_sheet(data);
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, "Mutasi");
+        const timestamp = new Date().toISOString().slice(0, 10);
+        XLSX.writeFile(workbook, `T-REX_Mutasi_${timestamp}.xlsx`);
+        showToast('Berhasil mengekspor Excel!', 'success');
+      }
+
+      // PDF Export
+      function exportToPDF() {
+        if (currentFilteredData.length === 0) {
+          showToast('Tidak ada data mutasi yang cocok untuk diekspor', 'error');
+          return;
+        }
+
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF('landscape');
+        const headers = [["Tanggal", "Akun", "ID", "Nama Pengirim", "Note 2", "Reseller", "Referal", "Keluar", "Masuk", "Saldo"]];
+        const data = currentFilteredData.map(item => [
+          item.tanggal, item.akun, item.id || '-', item.note1 || '-', item.note2 || '-', item.reseller || '-', item.referal || '-', item.keluar.toLocaleString('id-ID'), item.masuk.toLocaleString('id-ID'), item.saldo.toLocaleString('id-ID')
+        ]);
+
+        doc.text("Laporan Mutasi Koin - T-REX AGENCY", 14, 15);
+        doc.autoTable({
+          startY: 20,
+          head: headers,
+          body: data,
+          theme: 'grid',
+          styles: { fontSize: 8 },
+          headStyles: { fillColor: [217, 119, 6] }
+        });
+
+        const timestamp = new Date().toISOString().slice(0, 10);
+        doc.save(`T-REX_Mutasi_${timestamp}.pdf`);
+        showToast('Berhasil mengekspor PDF!', 'success');
+      }
+
+      // Connect Action Click
+      btnConnect.addEventListener('click', async () => {
+        const url = sheetsAppUrlInput.value.trim();
+        if (!url) {
+          showToast("Harap masukkan URL Web App Google Apps Script Anda!", "error");
+          return;
+        }
+
+        btnConnect.disabled = true;
+        btnConnect.textContent = "Connecting...";
+
+        const success = await fetchSheetsData(url);
+        
+        btnConnect.disabled = false;
+        btnConnect.textContent = "Hubungkan";
+
+        if (success) {
+          localStorage.setItem('trex_mutasi_sheets_url', url);
+          syncOptions.classList.remove('hidden');
+          btnSyncNow.disabled = false;
+          showToast("Berhasil terhubung ke Google Sheets secara Real-Time!", "success");
+          startAutoSync();
+        }
+      });
+
+      // Sync Now Button Click
+      btnSyncNow.addEventListener('click', async () => {
+        const url = sheetsAppUrlInput.value.trim();
+        if (url) {
+          btnSyncNow.classList.add('animate-spin');
+          await fetchSheetsData(url);
+          btnSyncNow.classList.remove('animate-spin');
+          showToast("Data mutasi berhasil diperbarui langsung dari Google Sheets!", "success");
+        }
+      });
+
+      // Auto Sync Checkbox Toggle
+      autoSyncCheckbox.addEventListener('change', () => {
+        if (autoSyncCheckbox.checked) {
+          startAutoSync();
+          showToast("Auto Sync diaktifkan berkala.", "info");
+        } else {
+          stopAutoSync();
+          showToast("Auto Sync dinonaktifkan.", "info");
+        }
+      });
+
+      // Sync Interval Change
+      syncIntervalSelect.addEventListener('change', () => {
+        startAutoSync();
+        showToast("Interval auto sync diperbarui.", "info");
+      });
+
+      // Instruction Accordion Toggle
+      btnToggleInstructions.addEventListener('click', () => {
+        instructionsPanel.classList.toggle('hidden');
+        btnToggleInstructions.textContent = instructionsPanel.classList.contains('hidden') 
+          ? "Cara Setup Koneksi" 
+          : "Sembunyikan Panduan";
+      });
+
+      // Copy script code
+      btnCopyScript.addEventListener('click', () => {
+        const preCode = document.getElementById('scriptCode').innerText;
+        const textarea = document.createElement('textarea');
+        textarea.value = preCode;
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+        showToast("Kode Apps Script berhasil disalin ke clipboard!", "success");
+      });
+
+      // Search, Date and Filter Interactions
+      searchInput.addEventListener('input', applyFilters);
+      filterAkun.addEventListener('change', applyFilters);
+      filterKategori.addEventListener('change', applyFilters); // Add listener for new filter
+      startDateInput.addEventListener('change', applyFilters);
+      endDateInput.addEventListener('change', applyFilters);
+
+      // Reset Button Interaction
+      btnReset.addEventListener('click', () => {
+        searchInput.value = '';
+        filterAkun.value = 'ALL';
+        filterKategori.value = 'ALL'; // Reset new filter to ALL
+        startDateInput.value = '';
+        endDateInput.value = '';
+        applyFilters();
+        showToast('Filter pencarian dan tanggal telah di-reset.', 'info');
+      });
+
+      btnExportCSV.addEventListener('click', exportToCSV);
+      btnExportExcel.addEventListener('click', exportToExcel);
+      btnExportPDF.addEventListener('click', exportToPDF);
+
+      // Auto load saved connection on init
+      const savedUrl = localStorage.getItem('trex_mutasi_sheets_url');
+      if (savedUrl) {
+        sheetsAppUrlInput.value = savedUrl;
+        syncOptions.classList.remove('hidden');
+        btnSyncNow.disabled = false;
+        fetchSheetsData(savedUrl).then((success) => {
+          if (success) {
+            startAutoSync();
+          }
+        });
+      } else {
+        renderTable(mutasiData);
+      }
+    });
+  </script>
+</body>
+</html>
