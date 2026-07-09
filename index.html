@@ -290,12 +290,6 @@ function doGet() {
           <option value="Penjualan">Hanya Penjualan</option>
           <option value="SALDO AWAL">Saldo Awal</option>
         </select>
-
-        <select id="filterKategori" class="bg-black border border-amber-500/30 text-amber-200 text-sm rounded-xl px-4 py-2.5 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-all appearance-none font-semibold cursor-pointer">
-          <option value="ALL">Semua Tipe Partner</option>
-          <option value="RESELLER">Hanya Reseller</option>
-          <option value="REFERAL">Hanya Referal</option>
-        </select>
         
         <button id="btnReset" class="px-4 py-2.5 bg-zinc-950 hover:bg-zinc-900 border border-amber-500/30 text-amber-400 rounded-xl text-sm font-semibold transition-all">
           Reset
@@ -390,7 +384,6 @@ function doGet() {
       const tableBody = document.getElementById('tableBody');
       const searchInput = document.getElementById('searchInput');
       const filterAkun = document.getElementById('filterAkun');
-      const filterKategori = document.getElementById('filterKategori'); // Added DOM element
       const startDateInput = document.getElementById('startDateInput');
       const endDateInput = document.getElementById('endDateInput');
       const btnReset = document.getElementById('btnReset');
@@ -527,7 +520,6 @@ function doGet() {
       function applyFilters() {
         const query = searchInput.value.toLowerCase().trim();
         const akunVal = filterAkun.value;
-        const kategoriVal = filterKategori.value; // Get target filter value
         const startDateVal = startDateInput.value; 
         const endDateVal = endDateInput.value;     
 
@@ -553,17 +545,7 @@ function doGet() {
             }
           }
 
-          // LOGIKA SINKRONISASI FILTER BARU (Reseller / Referal)
-          let matchKategori = true;
-          if (kategoriVal === 'RESELLER') {
-            // Saring jika kolom reseller terisi dan bukan tanda "-" atau kosong
-            matchKategori = row.reseller && row.reseller.trim() !== "-" && row.reseller.trim() !== "";
-          } else if (kategoriVal === 'REFERAL') {
-            // Saring jika kolom referal terisi dan bukan tanda "-" atau kosong
-            matchKategori = row.referal && row.referal.trim() !== "-" && row.referal.trim() !== "";
-          }
-
-          return matchAkun && matchSearch && matchDate && matchKategori;
+          return matchAkun && matchSearch && matchDate;
         });
 
         // Reset kembali ke halaman 1 setiap kali filter dilakukan
@@ -728,7 +710,6 @@ function doGet() {
         showToast('Berhasil mengekspor CSV!', 'success');
       }
 
-      // Excel Export
       function exportToExcel() {
         if (currentFilteredData.length === 0) {
           showToast('Tidak ada data mutasi yang cocok untuk diekspor', 'error');
@@ -756,7 +737,6 @@ function doGet() {
         showToast('Berhasil mengekspor Excel!', 'success');
       }
 
-      // PDF Export
       function exportToPDF() {
         if (currentFilteredData.length === 0) {
           showToast('Tidak ada data mutasi yang cocok untuk diekspor', 'error');
@@ -861,7 +841,6 @@ function doGet() {
       // Search, Date and Filter Interactions
       searchInput.addEventListener('input', applyFilters);
       filterAkun.addEventListener('change', applyFilters);
-      filterKategori.addEventListener('change', applyFilters); // Add listener for new filter
       startDateInput.addEventListener('change', applyFilters);
       endDateInput.addEventListener('change', applyFilters);
 
@@ -869,7 +848,6 @@ function doGet() {
       btnReset.addEventListener('click', () => {
         searchInput.value = '';
         filterAkun.value = 'ALL';
-        filterKategori.value = 'ALL'; // Reset new filter to ALL
         startDateInput.value = '';
         endDateInput.value = '';
         applyFilters();
@@ -880,13 +858,14 @@ function doGet() {
       btnExportExcel.addEventListener('click', exportToExcel);
       btnExportPDF.addEventListener('click', exportToPDF);
 
-      // Auto load saved connection on init
-      const savedUrl = localStorage.getItem('trex_mutasi_sheets_url');
-      if (savedUrl) {
-        sheetsAppUrlInput.value = savedUrl;
+      // --- BAGIAN YANG DIUBAH: OTOMATIS LOAD MENGGUNAKAN URL YANG DIKUNCI ---
+      const urlOtomatis = "https://script.google.com/macros/s/AKfycbzKbW6VMqfA8IS87UNNahTLeLQFFnl2IwhwWyEQ7zpvIYMd44bGqeM4Fb2yGtnGD9_5/exec";
+      
+      if (urlOtomatis) {
+        sheetsAppUrlInput.value = urlOtomatis;
         syncOptions.classList.remove('hidden');
         btnSyncNow.disabled = false;
-        fetchSheetsData(savedUrl).then((success) => {
+        fetchSheetsData(urlOtomatis).then((success) => {
           if (success) {
             startAutoSync();
           }
@@ -894,6 +873,8 @@ function doGet() {
       } else {
         renderTable(mutasiData);
       }
+      // --------------------------------------------------------------------
+      
     });
   </script>
 </body>
